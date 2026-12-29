@@ -27,19 +27,18 @@ assert_eq!(mac(&sender_key, msg), mac(&receiver_key, &plain));
 Ok(())
 ```
 
-Here's how each operation is constructed:
-
+Here's how each operation is constructed. $`\oplus`$ is XOR, $`\parallel`$ is concatenation, and $`F`$ prefixes each field with its 8-byte big-endian length before concatenating. $`Z`$ denotes a keystream, $`n`$ the nonce, $`a`$ associated data, and $`L`$ the plaintext length in bytes.
 
 | Function | Construction | Total output (bytes) |
 | --- | --- | --- |
-| `hash` | SHA-256, SHA3-256, BLAKE3, Whirlpool.<br> $`H(m)=\mathrm{SHA256}(m)\oplus\mathrm{SHA3}_{256}(m)\oplus\mathrm{BLAKE3}(m)\oplus\mathrm{Trunc}_{256}(\mathrm{Whirlpool}(m))`$ | $32$ |
-| `keypair` | X25519 ($X$), ML-KEM-768 ($L$), Classic McEliece 348864 ($C$), RSA-3072 ($R$).<br> $`P=P_X\parallel P_L\parallel P_C\parallel\mathrm{DER}(P_R)`$ | $262{,}758$ public; private handle not serialized |
-| `encapsulate` | X25519, ML-KEM, McEliece, RSA-OAEP-SHA256, BLAKE3 KDF.<br> $`Q=X_{\mathrm{eph}}\parallel c_L\parallel c_C\parallel c_R`$; $`K=\mathrm{KDF}_{\mathrm{BLAKE3}}(F(H(P),Q,s_X,s_L,s_R,s_C))`$ | $1{,}632$ (packet + shared key) |
-| `decapsulate` | X25519 DH, ML-KEM and McEliece decapsulation, RSA-OAEP decryption, BLAKE3 KDF.<br> Recover $`s_X,s_L,s_R,s_C`$; $`K=\mathrm{KDF}_{\mathrm{BLAKE3}}(F(H(P),Q,s_X,s_L,s_R,s_C))`$ | $32$ |
-| `stream` | AES-256-CTR, ChaCha20, HC-256.<br> $`S_k(n,m)=m\oplus Z_{\mathrm{AES}}\oplus Z_{\mathrm{ChaCha}}\oplus Z_{\mathrm{HC}}`$ | $L$ |
-| `mac` | AES-256-CMAC, HMAC-SHA-256, keyed BLAKE3.<br> $`x=F(m)`$; $`T_k(x)=\mathrm{HMAC}_{k_h}(x\parallel\mathrm{CMAC}_{k_c}(x))\oplus\mathrm{BLAKE3}_{k_b}(x)`$ | $32$ |
-| `seal` | Combined stream cipher, Ascon-AEAD128, combined MAC.<br> $`B=\mathrm{AsconSeal}_{k_a}(n\parallel 0^{32},a,S_{k_s}(n,m))`$; output $`B\parallel T_k(F(n,a,B))`$ | $L+48$ |
-| `open` | Combined MAC, Ascon-AEAD128, combined stream cipher.<br> Require $`t=T_k(F(n,a,B))`$; authenticate and decrypt $`y=\mathrm{AsconOpen}_{k_a}(n\parallel 0^{32},a,B)`$; return $`S_{k_s}(n,y)`$ | $L$ |
+| `hash` | $`H(m)=\text{SHA-256}(m)\oplus\text{SHA3-256}(m)\oplus\text{BLAKE3}(m)\oplus\mathrm{Trunc}_{256}(\text{Whirlpool}(m))`$ | $32$ |
+| `keypair` | $`P=P_{\text{X25519}}\parallel P_{\text{ML-KEM-768}}\parallel P_{\text{Classic McEliece 348864}}\parallel\mathrm{DER}(P_{\text{RSA-3072}})`$ | $262{,}758$ public; private handle not serialized |
+| `encapsulate` | $`Q=P_{\text{X25519}}^{\mathrm{eph}}\parallel c_{\text{ML-KEM}}\parallel c_{\text{McEliece}}\parallel c_{\text{RSA-OAEP-SHA256}}`$<br>$`K=\text{BLAKE3-KDF}(F(H(P),Q,s_{\text{X25519}},s_{\text{ML-KEM}},s_{\text{RSA}},s_{\text{McEliece}}))`$ | $1{,}632$ (packet + shared key) |
+| `decapsulate` | Recover $`s_{\text{X25519}}`$ by DH, $`s_{\text{ML-KEM}},s_{\text{McEliece}}`$ by decapsulation, and $`s_{\text{RSA}}`$ by OAEP decryption; apply the same $`\text{BLAKE3-KDF}`$ formula as `encapsulate`. | $32$ |
+| `stream` | $`S_k(n,m)=m\oplus Z_{\text{AES-256-CTR}}\oplus Z_{\text{ChaCha20}}\oplus Z_{\text{HC-256}}`$ | $L$ |
+| `mac` | $`x=F(m)`$; $`T_k(x)=\text{HMAC-SHA-256}_{k_h}(x\parallel\text{AES-256-CMAC}_{k_c}(x))\oplus\text{BLAKE3}_{k_b}(x)`$ | $32$ |
+| `seal` | $`B=\text{Ascon-AEAD128.Seal}_{k_a}(n\parallel 0^{32},a,S_{k_s}(n,m))`$; return $`B\parallel T_k(F(n,a,B))`$ | $L+48$ |
+| `open` | Verify $`t=T_k(F(n,a,B))`$; if $`y=\text{Ascon-AEAD128.Open}_{k_a}(n\parallel 0^{32},a,B)`$ succeeds, return $`S_{k_s}(n,y)`$ | $L$ |
 
 I think this idea has merit, just not as a joke library vibecoded in 15 minutes. Here's everything I typed as prompts:
 
