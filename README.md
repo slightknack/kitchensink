@@ -27,7 +27,7 @@ assert_eq!(mac(&sender_key, msg), mac(&receiver_key, &plain));
 Ok(())
 ```
 
-Here's how each operation is constructed. $`\oplus`$ is XOR, $`\parallel`$ is concatenation, and $`F`$ prefixes each field with its 8-byte big-endian length before concatenating. $`Z`$ denotes a keystream, $`n`$ the nonce, $`a`$ associated data, and $`L`$ the plaintext length in bytes.
+Here's how each operation is constructed:
 
 | Function | Construction | Total output (bytes) |
 | --- | --- | --- |
@@ -39,6 +39,8 @@ Here's how each operation is constructed. $`\oplus`$ is XOR, $`\parallel`$ is co
 | `mac` | $`x=F(m)`$; $`T_k(x)=\text{HMAC-SHA-256}_{k_h}(x\parallel\text{AES-256-CMAC}_{k_c}(x))\oplus\text{BLAKE3}_{k_b}(x)`$ | $32$ |
 | `seal` | $`B=\text{Ascon-AEAD128.Seal}_{k_a}(n\parallel 0^{32},a,S_{k_s}(n,m))`$; return $`B\parallel T_k(F(n,a,B))`$ | $L+48$ |
 | `open` | Verify $`t=T_k(F(n,a,B))`$; if $`y=\text{Ascon-AEAD128.Open}_{k_a}(n\parallel 0^{32},a,B)`$ succeeds, return $`S_{k_s}(n,y)`$ | $L$ |
+
+> $`\oplus`$ is XOR, $`\parallel`$ is concatenation, and $`F`$ prefixes each field with its 8-byte big-endian length before concatenating. $`Z`$ denotes a keystream, $`n`$ the nonce, $`a`$ associated data, and $`L`$ the plaintext length in bytes.
 
 I think this idea has merit, just not as a joke library vibecoded in 15 minutes. Here's everything I typed as prompts:
 
