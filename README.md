@@ -32,14 +32,14 @@ Here's how each operation is constructed:
 
 | Function | Ingredients | Total output (bytes) | Combination |
 | --- | --- | --- | --- |
-| `hash` | SHA-256, SHA3-256, BLAKE3, Whirlpool | $32$ | $H(m)=\mathrm{SHA256}(m)\oplus\mathrm{SHA3}_{256}(m)\oplus\mathrm{BLAKE3}(m)\oplus\mathrm{Trunc}_{256}(\mathrm{Whirlpool}(m))$ |
-| `keypair` | X25519 ($X$), ML-KEM-768 ($L$), Classic McEliece 348864 ($C$), RSA-3072 ($R$) | $262{,}758$ public; private handle not serialized | $P=P_X\parallel P_L\parallel P_C\parallel\mathrm{DER}(P_R)$ |
-| `encapsulate` | X25519, ML-KEM, McEliece, RSA-OAEP-SHA256, BLAKE3 KDF | $1{,}632$ (packet + shared key) | $Q=X_{\mathrm{eph}}\parallel c_L\parallel c_C\parallel c_R$; $K=\mathrm{KDF}_{\mathrm{BLAKE3}}(F(H(P),Q,s_X,s_L,s_R,s_C))$ |
-| `decapsulate` | X25519 DH, ML-KEM and McEliece decapsulation, RSA-OAEP decryption, BLAKE3 KDF | $32$ | Recover $s_X,s_L,s_R,s_C$; $K=\mathrm{KDF}_{\mathrm{BLAKE3}}(F(H(P),Q,s_X,s_L,s_R,s_C))$ |
-| `stream` | AES-256-CTR, ChaCha20, HC-256 | $L$ | $S_k(n,m)=m\oplus Z_{\mathrm{AES}}\oplus Z_{\mathrm{ChaCha}}\oplus Z_{\mathrm{HC}}$ |
-| `mac` | AES-256-CMAC, HMAC-SHA-256, keyed BLAKE3 | $32$ | $x=F(m)$; $T_k(x)=\mathrm{HMAC}_{k_h}(x\parallel\mathrm{CMAC}_{k_c}(x))\oplus\mathrm{BLAKE3}_{k_b}(x)$ |
-| `seal` | Combined stream cipher, Ascon-AEAD128, combined MAC | $L+48$ | $B=\mathrm{AsconSeal}_{k_a}(n\parallel 0^{32},a,S_{k_s}(n,m))$; output $B\parallel T_k(F(n,a,B))$ |
-| `open` | Combined MAC, Ascon-AEAD128, combined stream cipher | $L$ | Require $t=T_k(F(n,a,B))$; authenticate and decrypt $y=\mathrm{AsconOpen}_{k_a}(n\parallel 0^{32},a,B)$; return $S_{k_s}(n,y)$ |
+| `hash` | SHA-256, SHA3-256, BLAKE3, Whirlpool | $32$ | $`H(m)=\mathrm{SHA256}(m)\oplus\mathrm{SHA3}_{256}(m)\oplus\mathrm{BLAKE3}(m)\oplus\mathrm{Trunc}_{256}(\mathrm{Whirlpool}(m))`$ |
+| `keypair` | X25519 ($X$), ML-KEM-768 ($L$), Classic McEliece 348864 ($C$), RSA-3072 ($R$) | $262{,}758$ public; private handle not serialized | $`P=P_X\parallel P_L\parallel P_C\parallel\mathrm{DER}(P_R)`$ |
+| `encapsulate` | X25519, ML-KEM, McEliece, RSA-OAEP-SHA256, BLAKE3 KDF | $1{,}632$ (packet + shared key) | $`Q=X_{\mathrm{eph}}\parallel c_L\parallel c_C\parallel c_R`$; $`K=\mathrm{KDF}_{\mathrm{BLAKE3}}(F(H(P),Q,s_X,s_L,s_R,s_C))`$ |
+| `decapsulate` | X25519 DH, ML-KEM and McEliece decapsulation, RSA-OAEP decryption, BLAKE3 KDF | $32$ | Recover $`s_X,s_L,s_R,s_C`$; $`K=\mathrm{KDF}_{\mathrm{BLAKE3}}(F(H(P),Q,s_X,s_L,s_R,s_C))`$ |
+| `stream` | AES-256-CTR, ChaCha20, HC-256 | $L$ | $`S_k(n,m)=m\oplus Z_{\mathrm{AES}}\oplus Z_{\mathrm{ChaCha}}\oplus Z_{\mathrm{HC}}`$ |
+| `mac` | AES-256-CMAC, HMAC-SHA-256, keyed BLAKE3 | $32$ | $`x=F(m)`$; $`T_k(x)=\mathrm{HMAC}_{k_h}(x\parallel\mathrm{CMAC}_{k_c}(x))\oplus\mathrm{BLAKE3}_{k_b}(x)`$ |
+| `seal` | Combined stream cipher, Ascon-AEAD128, combined MAC | $L+48$ | $`B=\mathrm{AsconSeal}_{k_a}(n\parallel 0^{32},a,S_{k_s}(n,m))`$; output $`B\parallel T_k(F(n,a,B))`$ |
+| `open` | Combined MAC, Ascon-AEAD128, combined stream cipher | $L$ | Require $`t=T_k(F(n,a,B))`$; authenticate and decrypt $`y=\mathrm{AsconOpen}_{k_a}(n\parallel 0^{32},a,B)`$; return $`S_{k_s}(n,y)`$ |
 
 I think this idea has merit, just not as a joke library vibecoded in 15 minutes. Here's everything I typed as prompts:
 
